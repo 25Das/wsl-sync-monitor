@@ -100,8 +100,9 @@ pasta) lista os arquivos recebidos, apagados, alterados aqui e os que falharam.
 **Verificação de pastas e dispositivos:** ao iniciar, assim que o Syncthing responde e teve tempo de conectar,
 o app procura pastas com erro, fora de sincronia ou pausadas e dispositivos pausados, que nunca conectaram ou
 que não conectam há mais de 7 dias (`DeviceStaleDays`), e avisa numa notificação só se encontrar algo (com o
-painel e o menu fechados; clicar nela abre o painel). Considera só o que aparece no painel. Também em
-*Syncthing ▸ Verificar pastas e dispositivos…*.
+painel e o menu fechados; clicar nela abre o painel). Considera só o que aparece no painel. Com nenhum dispositivo
+conectado, espera também 5 min desde a abertura do app (ao ligar o PC, a rede costuma demorar). Também em
+*Syncthing ▸ Verificar pastas e dispositivos…*, que lê o estado de novo antes de mostrar o resultado.
 
 **Painel** (clique no ícone ou no widget):
 - **Cabeçalho, linha 1:** versão do app, ⓘ ficha técnica e 📌 fixar (o painel fica aberto até ser liberado).

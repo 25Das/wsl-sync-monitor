@@ -84,7 +84,35 @@ public class HealthCheckTests
         s.St = st;
         AddDevice(s, new DeviceInfo { Name = "vm", Connected = true });
         AddDevice(s, new DeviceInfo { Name = "casa", Connected = allConnected });
-        Assert.Equal(ready, HealthCheck.Ready(s, graceSeconds: 90));
+        Assert.Equal(ready, HealthCheck.Ready(s, graceSeconds: 90, appRunning: TimeSpan.FromMinutes(1)));
+    }
+
+    // caso real (30/11, 1º e 2/12): o app abre com o Windows, o Syncthing já roda há tempo (o WSL ligou antes), mas a
+    // rede ainda não está pronta ("Este host não é conhecido" no mesmo instante). Nenhum dispositivo conectou ainda:
+    // avisar "nenhum dispositivo conectado" ali era alarme falso
+
+    static Snapshot NoneConnected()
+    {
+        var s = Snap(TimeSpan.FromHours(1));
+        AddDevice(s, new DeviceInfo { Name = "Oracle", Connected = false });
+        AddDevice(s, new DeviceInfo { Name = "Casa", Connected = false });
+        return s;
+    }
+
+    [Fact]
+    public void Nenhum_conectado_logo_ao_abrir_espera_a_rede() =>
+        Assert.False(HealthCheck.Ready(NoneConnected(), graceSeconds: 90, appRunning: TimeSpan.FromSeconds(10)));
+
+    [Fact]
+    public void Nenhum_conectado_depois_de_um_tempo_e_avisado() =>
+        Assert.True(HealthCheck.Ready(NoneConnected(), graceSeconds: 90, appRunning: HealthCheck.NoDeviceGrace));
+
+    [Fact]
+    public void Algum_conectado_avalia_sem_esperar()
+    {
+        var s = NoneConnected();
+        s.AllDevices[0].Connected = true;
+        Assert.True(HealthCheck.Ready(s, graceSeconds: 90, appRunning: TimeSpan.FromSeconds(10)));
     }
 
     [Fact]

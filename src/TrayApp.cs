@@ -244,7 +244,9 @@ public sealed partial class TrayApp : ApplicationContext, IPopupActions
     /// </summary>
     void StartupHealthCheck(Snapshot snap)
     {
-        if (_healthChecked || !HealthCheck.Ready(snap, _settings.StartupGraceSeconds)) return;
+        snap = Display ?? snap; // com o que os eventos já trouxeram (um dispositivo que conectou depois da leitura)
+        if (_healthChecked || !HealthCheck.Ready(snap, _settings.StartupGraceSeconds,
+                DateTime.Now - Process.GetCurrentProcess().StartTime)) return;
         _healthChecked = true;
         var issues = HealthCheck.Find(snap, DateTime.Now, _settings.DeviceStaleDays);
         Log.Info("verificação", issues.Count == 0 ? "pastas e dispositivos: tudo certo"
@@ -258,10 +260,14 @@ public sealed partial class TrayApp : ApplicationContext, IPopupActions
     void ShowHealthCheck()
     {
         if (_snap == null) return;
-        var snap = _snap;
-        var issues = HealthCheck.Find(snap, DateTime.Now, _settings.DeviceStaleDays);
         ShowText("Pastas e dispositivos", async () =>
         {
+            // leitura nova antes de avaliar: com os eventos ao vivo, a última leitura completa pode ser de minutos atrás
+            // (ex.: de quando a rede ainda não estava pronta e nenhum dispositivo tinha conectado)
+            await RefreshAsync();
+            if ((Display ?? _snap) is not { } snap) return "Ainda sem leitura do estado.";
+            if (snap.St != StState.Running) return $"Não dá para verificar agora: {snap.StStatusText}.";
+            var issues = HealthCheck.Find(snap, DateTime.Now, _settings.DeviceStaleDays);
             if (issues.Count == 0) return "Nenhum problema encontrado nas pastas e nos dispositivos mostrados no painel.";
             var text = string.Join("\n", issues.Select(i => (i.Level == Level.Error ? "✕ " : "! ") + i.Text)); // a janela converte \n
             // os arquivos com erro de cada pasta, para não ficar só na contagem

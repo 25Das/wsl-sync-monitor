@@ -25,9 +25,11 @@ public sealed class FileChangeWatcherTests : IDisposable
     {
         // editores gravam em vários passos: um aviso só, depois que o arquivo para de mudar
         int count = 0;
-        using var w = new FileChangeWatcher(File1, TimeSpan.FromMilliseconds(300), () => Interlocked.Increment(ref count));
+        // espera de 1 s entre gravações a cada 30 ms: com a suíte toda rodando, um intervalo pode passar de 300 ms
+        // (a máquina ocupada) e virar dois avisos sem nada de errado no observador
+        using var w = new FileChangeWatcher(File1, TimeSpan.FromSeconds(1), () => Interlocked.Increment(ref count));
         for (int i = 0; i < 5; i++) { File.WriteAllText(File1, $$"""{ "n": {{i}} }"""); Thread.Sleep(30); }
-        Thread.Sleep(1500);
+        Thread.Sleep(3000);
         Assert.Equal(1, count);
     }
 

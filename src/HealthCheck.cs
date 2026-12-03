@@ -10,12 +10,24 @@ public sealed record HealthIssue(Level Level, string Text);
 public static class HealthCheck
 {
     /// <summary>
-    /// O Syncthing está pronto para ser avaliado: respondendo e já com tempo de conectar aos dispositivos
-    /// (ou com todos conectados), senão "nenhum dispositivo conectado" seria um falso aviso logo após ligar.
+    /// Com nenhum dispositivo conectado, quanto esperar desde a abertura do app antes de avaliar: ao abrir com o
+    /// Windows, a rede costuma não estar pronta ainda, mesmo com o Syncthing rodando há tempo.
     /// </summary>
-    public static bool Ready(Snapshot s, int graceSeconds) =>
-        s.St == StState.Running &&
-        (s.StUptime.TotalSeconds >= graceSeconds || s.AllDevices.Where(d => !d.Paused).All(d => d.Connected));
+    public static readonly TimeSpan NoDeviceGrace = TimeSpan.FromMinutes(5);
+
+    /// <summary>
+    /// O Syncthing está pronto para ser avaliado: respondendo e já com tempo de conectar aos dispositivos (ou com
+    /// todos conectados). Sem nenhum conectado, espera também o app estar aberto há <see cref="NoDeviceGrace"/>:
+    /// senão "nenhum dispositivo conectado" seria um falso aviso logo após ligar o PC.
+    /// </summary>
+    public static bool Ready(Snapshot s, int graceSeconds, TimeSpan appRunning)
+    {
+        if (s.St != StState.Running) return false;
+        var active = s.AllDevices.Where(d => !d.Paused).ToList();
+        if (active.All(d => d.Connected)) return true;
+        if (s.StUptime.TotalSeconds < graceSeconds) return false;
+        return active.Any(d => d.Connected) || appRunning >= NoDeviceGrace;
+    }
 
     public static IReadOnlyList<HealthIssue> Find(Snapshot s, DateTime now, int staleDays)
     {
