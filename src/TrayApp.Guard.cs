@@ -220,7 +220,16 @@ public sealed partial class TrayApp
             long seen = _activity.Version; // antes de conferir: um evento durante a conferência acorda a espera abaixo
             try
             {
-                if (!scanned) { await _collector.ScanAllAsync(_settings); scanned = true; }
+                if (!scanned)
+                {
+                    // uma vez: pedir de novo a cada volta (como quando o pedido falhava) impedia a conferência abaixo
+                    scanned = true;
+                    try { await _collector.ScanAllAsync(_settings); }
+                    catch (Exception ex) when (ex is HttpRequestException or TimeoutException or OperationCanceledException)
+                    {
+                        Log.Info("proteção", $"{distro}: o pedido de verificar as pastas falhou ({ex.Message}); conferindo mesmo assim");
+                    }
+                }
                 var c = await _collector.CheckSyncedAsync(_settings);
                 failingSince = null;
                 checkedProcess = false;
@@ -243,12 +252,12 @@ public sealed partial class TrayApp
                     progress?.Invoke(!c.Synced ? $"Aguardando a sincronização ({c.Detail})…" : "Aguardando os dispositivos conectarem…");
                 }
             }
-            catch
+            catch (Exception ex)
             {
-                // Syncthing ainda iniciando, ou não está rodando nesta distro
+                // Syncthing ainda iniciando, ou não está rodando nesta distro (o motivo vai para o texto e o log)
                 stableSince = null;
                 failingSince ??= DateTime.Now;
-                progress?.Invoke("Aguardando o Syncthing…");
+                progress?.Invoke($"Aguardando o Syncthing ({ex.Message})…");
                 // a distro foi desligada por fora: não roda nada nela (qualquer comando a religaria)
                 if (Distro(distro)?.Running != true) return true;
                 // uma vez por falha contínua (cada conferência executa um wsl.exe)

@@ -76,4 +76,70 @@ public class SyncthingHttpTests
         }));
         Assert.Equal(1, calls);
     }
+
+    // ---- pedidos lentos (Syncthing 2.x, pastas grandes) ----
+
+    sealed class SlowHandler(TimeSpan delay, System.Net.HttpStatusCode status = System.Net.HttpStatusCode.OK, bool refuse = false) : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            if (refuse) throw new HttpRequestException("Connection refused");
+            await Task.Delay(delay, ct);
+            return new HttpResponseMessage(status) { Content = new StringContent("{}") };
+        }
+    }
+
+    static HttpRequestMessage Post(string path) => new(HttpMethod.Post, "http://st" + path);
+
+    // o Syncthing só responde ao pedido de verificação quando ela termina, e ela continua mesmo se o pedido for
+    // abandonado (conferido com o Syncthing de verdade). Antes, o app desistia em 4 s e tratava como falha: ao
+    // desligar, a proteção nunca chegava a conferir a sincronização (caso real: "aguardando o Syncthing…" até o limite)
+
+    [Fact]
+    public async Task Verificacao_demorada_segue_no_Syncthing()
+    {
+        using var http = new HttpClient(new SlowHandler(TimeSpan.FromSeconds(30))) { Timeout = Timeout.InfiniteTimeSpan };
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        Assert.Equal(ScanRequest.Running, await SyncthingHttp.RequestScanAsync(http, Post("/rest/db/scan?folder=a"), TimeSpan.FromMilliseconds(200)));
+        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(5), $"esperou {sw.Elapsed}");
+    }
+
+    [Fact]
+    public async Task Verificacao_rapida_ja_terminou()
+    {
+        using var http = new HttpClient(new SlowHandler(TimeSpan.Zero)) { Timeout = Timeout.InfiniteTimeSpan };
+        Assert.Equal(ScanRequest.Done, await SyncthingHttp.RequestScanAsync(http, Post("/rest/db/scan?folder=a"), TimeSpan.FromSeconds(2)));
+    }
+
+    [Fact]
+    public async Task Verificacao_recusada_e_erro()
+    {
+        using var http = new HttpClient(new SlowHandler(TimeSpan.Zero, System.Net.HttpStatusCode.InternalServerError)) { Timeout = Timeout.InfiniteTimeSpan };
+        await Assert.ThrowsAsync<HttpRequestException>(() => SyncthingHttp.RequestScanAsync(http, Post("/rest/db/scan?folder=a"), TimeSpan.FromSeconds(2)));
+        using var off = new HttpClient(new SlowHandler(TimeSpan.Zero, refuse: true)) { Timeout = Timeout.InfiniteTimeSpan };
+        await Assert.ThrowsAsync<HttpRequestException>(() => SyncthingHttp.RequestScanAsync(off, Post("/rest/db/scan?folder=a"), TimeSpan.FromSeconds(2)));
+    }
+
+    // leituras pesadas (andamento de um dispositivo, estado de uma pasta) passam de 4 s no Syncthing 2.x com muitos
+    // arquivos (caso real: "andamento de Casa: ... Timeout of 4 seconds"): ganham mais prazo; o resto continua curto
+
+    [Theory]
+    [InlineData("/rest/db/completion?device=X", 20)]
+    [InlineData("/rest/db/completion?device=X&folder=f", 20)]
+    [InlineData("/rest/db/status?folder=f", 20)]
+    [InlineData("/rest/db/remoteneed?folder=f&device=X", 20)]
+    [InlineData("/rest/folder/errors?folder=f", 20)]
+    [InlineData("/rest/system/status", 4)]
+    [InlineData("/rest/config", 4)]
+    public void Prazo_de_cada_leitura(string path, int seconds) =>
+        Assert.Equal(TimeSpan.FromSeconds(seconds), SyncthingHttp.TimeoutFor(path));
+
+    [Fact]
+    public async Task Prazo_esgotado_diz_o_que_demorou()
+    {
+        using var http = new HttpClient(new SlowHandler(TimeSpan.FromSeconds(30))) { Timeout = Timeout.InfiniteTimeSpan };
+        var ex = await Assert.ThrowsAsync<TimeoutException>(() => SyncthingHttp.SendAsync(http, new HttpRequestMessage(HttpMethod.Get, "http://st/rest/db/completion?device=X"),
+            TimeSpan.FromMilliseconds(200)));
+        Assert.Equal("o Syncthing não respondeu em 0,2 s (/rest/db/completion)", ex.Message);
+    }
 }

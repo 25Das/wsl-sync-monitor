@@ -200,23 +200,23 @@ public sealed class TaskbarWidget : NativeWindow, IDisposable
     {
         var now = TimeSpan.FromMilliseconds(Environment.TickCount64);
         if (!_fallback.CanCreate(now)) return; // os dois modos falharam há pouco: espera para tentar de novo
-        _parent = WantInside ? tb.Hwnd : IntPtr.Zero;
+        _parent = WantInside(tb) ? tb.Hwnd : IntPtr.Zero;
         try { CreateWindow(); }
         catch (System.ComponentModel.Win32Exception ex)
         {
             // o Windows negou (erro 5: acesso negado) ou outra falha da janela nativa: o widget é só um enfeite, o app segue
             bool wasInside = Inside;
             Log.Failure("widget", "criar-widget", DescribeDenial(wasInside, ex.NativeErrorCode, tb.Hwnd) + ": " + ex.Message);
-            _fallback.Failed(wasInside, now);
+            _fallback.Failed(wasInside, now, tb.Hwnd);
             _parent = IntPtr.Zero;
             if (wasInside)
             {
-                Log.Warn("widget", "passando para o modo por cima da barra até o app fechar");
+                Log.Warn("widget", "passando para o modo por cima da barra (dentro dela é tentado de novo depois)");
                 Create(tb); // tenta já no outro modo
             }
             return;
         }
-        _fallback.Created();
+        _fallback.Created(Inside);
         Log.Recovered("widget", "criar-widget", "widget criado depois da falha");
         _placed = Rectangle.Empty;
         _dirty = true;
@@ -244,8 +244,9 @@ public sealed class TaskbarWidget : NativeWindow, IDisposable
 
     readonly WidgetFallback _fallback = new();
 
-    /// <summary>O modo que vale agora: o da configuração, ou o por cima da barra se o Windows negou o outro nesta sessão.</summary>
-    bool WantInside => _fallback.WantInside(_settings.WidgetInsideTaskbar);
+    /// <summary>O modo que vale agora: o da configuração, ou o por cima da barra enquanto o Windows nega o outro (ver WidgetFallback).</summary>
+    bool WantInside(TaskbarInfo tb) =>
+        _fallback.WantInside(_settings.WidgetInsideTaskbar, TimeSpan.FromMilliseconds(Environment.TickCount64), tb.Hwnd);
 
     void Destroy()
     {
@@ -276,7 +277,7 @@ public sealed class TaskbarWidget : NativeWindow, IDisposable
     /// <summary>A janela não existe mais (a barra foi destruída com ela) ou está no modo/barra errados.</summary>
     bool NeedsRecreate(TaskbarInfo tb) =>
         Handle == IntPtr.Zero || !Native.IsWindow(Handle) ||
-        WantInside != Inside || (Inside && tb.Hwnd != _parent);
+        WantInside(tb) != Inside || (Inside && tb.Hwnd != _parent);
 
     // ------------------------------------------------------------------ acompanhar a barra
 

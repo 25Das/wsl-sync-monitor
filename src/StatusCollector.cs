@@ -8,7 +8,11 @@ namespace WslSyncMonitor;
 /// <summary>Coleta o estado do WSL e do Syncthing (REST API) e monta um <see cref="Snapshot"/>.</summary>
 public sealed class StatusCollector : IDisposable
 {
-    readonly HttpClient _http = SyncthingHttp.Create(TimeSpan.FromSeconds(4));
+    // sem prazo no cliente: cada pedido tem o seu (ver SyncthingHttp.TimeoutFor e RequestScanAsync)
+    readonly HttpClient _http = SyncthingHttp.Create(Timeout.InfiniteTimeSpan);
+
+    /// <summary>Prazo dos comandos (pausar, retomar, reiniciar, parar…): o Syncthing os atende na hora.</summary>
+    static readonly TimeSpan CommandTimeout = TimeSpan.FromSeconds(10);
 
     // credenciais descobertas no config.xml (por distro)
     string? _cachedDistro, _cachedKey, _cachedUrl;
@@ -201,7 +205,7 @@ public sealed class StatusCollector : IDisposable
         var key = ApiKey(s);
         if (key.Length > 0) req.Headers.Add("X-API-Key", key);
         if (json != null) req.Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
-        using var resp = await _http.SendAsync(req);
+        using var resp = await SyncthingHttp.SendAsync(_http, req, CommandTimeout);
         resp.EnsureSuccessStatusCode();
     }
 
@@ -224,8 +228,18 @@ public sealed class StatusCollector : IDisposable
     public Task SetFolderPausedAsync(Settings s, string folderId, bool paused) =>
         SendAsync(s, HttpMethod.Patch, $"/rest/config/folders/{Q(folderId)}", paused ? """{"paused":true}""" : """{"paused":false}""");
 
-    public Task ScanFolderAsync(Settings s, string folderId) =>
-        SendAsync(s, HttpMethod.Post, $"/rest/db/scan?folder={Q(folderId)}");
+    /// <summary>
+    /// Pede a verificação da pasta. O Syncthing só responde quando ela termina, mas ela continua mesmo sem esperar:
+    /// a resposta é esperada por 2 s e, depois disso, quem quer saber o fim olha o estado da pasta ("scanning").
+    /// Antes, um prazo de 4 s fazia uma pasta grande parecer falha (e a proteção nunca conferia a sincronização).
+    /// </summary>
+    public async Task<ScanRequest> ScanFolderAsync(Settings s, string folderId)
+    {
+        using var req = new HttpRequestMessage(HttpMethod.Post, GuiUrl(s) + $"/rest/db/scan?folder={Q(folderId)}");
+        var key = ApiKey(s);
+        if (key.Length > 0) req.Headers.Add("X-API-Key", key);
+        return await SyncthingHttp.RequestScanAsync(_http, req, TimeSpan.FromSeconds(2));
+    }
 
     /// <summary>
     /// Pede ao Syncthing para verificar já todas as pastas não pausadas (sem esperar o atraso do monitoramento),
@@ -234,8 +248,12 @@ public sealed class StatusCollector : IDisposable
     public async Task ScanAllAsync(Settings s)
     {
         var config = await GetAsync(GuiUrl(s), ApiKey(s), "/rest/config");
+        var scans = new List<Task<ScanRequest>>();
         foreach (var f in config.GetProperty("folders").EnumerateArray())
-            if (!Bool(f, "paused") && Str(f, "id") is { } id && !s.IgnoredFolders.Contains(id)) await ScanFolderAsync(s, id);
+        {
+            if (!Bool(f, "paused") && Str(f, "id") is { } id && !s.IgnoredFolders.Contains(id)) scans.Add(ScanFolderAsync(s, id));
+        }
+        await Task.WhenAll(scans); // em paralelo: cada pasta espera até 2 s, não a soma delas
     }
 
     /// <summary>Arquivos que o Syncthing não conseguiu gravar na pasta, com o motivo (GET /rest/folder/errors).</summary>
@@ -299,7 +317,7 @@ public sealed class StatusCollector : IDisposable
         using var req = new HttpRequestMessage(HttpMethod.Get, baseUrl + path);
         if (!string.IsNullOrEmpty(key)) req.Headers.Add("X-API-Key", key);
         req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-        using var resp = await _http.SendAsync(req);
+        using var resp = await SyncthingHttp.SendAsync(_http, req, SyncthingHttp.TimeoutFor(path));
         if (!resp.IsSuccessStatusCode)
             throw new HttpRequestException($"HTTP {(int)resp.StatusCode} em {path}", null, resp.StatusCode);
         var json = await resp.Content.ReadAsStringAsync();

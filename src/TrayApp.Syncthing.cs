@@ -17,7 +17,17 @@ public sealed partial class TrayApp
     async Task SyncthingCommandAsync(Func<Task> command)
     {
         try { await command(); }
-        catch (Exception ex) { ShowError("O Syncthing recusou o comando: " + ex.Message, ex); }
+        catch (Exception ex)
+        {
+            // "recusou" só quando ele respondeu com erro; demora e falta de conexão são outra coisa
+            ShowError(ex switch
+            {
+                TimeoutException => "O Syncthing demorou a responder: " + ex.Message,
+                HttpRequestException { StatusCode: not null } => "O Syncthing recusou o comando: " + ex.Message,
+                HttpRequestException => "Não foi possível falar com o Syncthing: " + ex.Message,
+                _ => "O comando ao Syncthing falhou: " + ex.Message,
+            }, ex);
+        }
         RequestRefreshSoon();
     }
 

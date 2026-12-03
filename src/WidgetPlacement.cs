@@ -101,20 +101,38 @@ public static class WidgetPlacement
 
 /// <summary>
 /// Quando o Windows nega criar o widget (erro 5 ao criar a janela filha da barra, por exemplo): passa para o modo por
-/// cima da barra até o app fechar (tentar de novo recriaria a janela e repetiria o erro; reabrir o app tenta de novo).
-/// Se nem o modo por cima der, espera <see cref="RetryAfter"/> antes de tentar outra vez. O tempo é monotônico
-/// (<see cref="Environment.TickCount64"/>), imune a mudanças no relógio.
+/// cima da barra. A negação costuma ser do momento (logo depois de entrar no Windows), então o modo dentro da barra é
+/// tentado de novo uma vez depois de <see cref="InsideRetryAfter"/>, e sempre que a barra é recriada (Explorer
+/// reiniciado). Negado de novo na mesma barra, fica por cima (recriar a cada pouco piscaria o widget). Se nem o modo
+/// por cima der, espera <see cref="RetryAfter"/>. Tempo monotônico (<see cref="Environment.TickCount64"/>).
 /// </summary>
 public sealed class WidgetFallback
 {
     public static readonly TimeSpan RetryAfter = TimeSpan.FromSeconds(30);
-    bool _insideDenied;
+    public static readonly TimeSpan InsideRetryAfter = TimeSpan.FromMinutes(2);
+    int _insideDenials;
+    IntPtr _deniedBar;
+    TimeSpan _deniedAt;
     TimeSpan? _overlayFailedAt;
 
-    public bool WantInside(bool setting) => setting && !_insideDenied;
+    public bool WantInside(bool setting, TimeSpan now, IntPtr bar) =>
+        setting && (_insideDenials == 0 || bar != _deniedBar || (_insideDenials == 1 && now - _deniedAt >= InsideRetryAfter));
+
     public bool CanCreate(TimeSpan now) => _overlayFailedAt == null || now - _overlayFailedAt >= RetryAfter;
-    public void Failed(bool inside, TimeSpan now) { if (inside) _insideDenied = true; else _overlayFailedAt = now; }
-    public void Created() => _overlayFailedAt = null;
+
+    public void Failed(bool inside, TimeSpan now, IntPtr bar)
+    {
+        if (!inside) { _overlayFailedAt = now; return; }
+        _insideDenials = bar == _deniedBar ? _insideDenials + 1 : 1; // barra nova: conta do zero
+        _deniedBar = bar;
+        _deniedAt = now;
+    }
+
+    public void Created(bool inside)
+    {
+        _overlayFailedAt = null;
+        if (inside) _insideDenials = 0;
+    }
 }
 
 /// <summary>

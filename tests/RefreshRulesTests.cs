@@ -90,4 +90,19 @@ public class ProbeRulesTests
     [InlineData(true, StState.AuthError)]      // respondeu: o problema é a chave
     public void Nao_sonda(bool running, StState st) =>
         Assert.False(RefreshRules.ShouldProbe(Snap(false, StState.DistroStopped), Snap(running, st)));
+
+    // qualquer comando dentro da distro (ler o config.xml, procurar o processo do Syncthing) a liga se estiver parada.
+    // Caso real (30/11): durante o "Encerrar" do menu, uma leitura rodou um comando e a distro voltou 5 s depois
+
+    [Fact]
+    public void Encerrando_a_distro_a_leitura_nao_executa_nada_nela() =>
+        Assert.False(RefreshRules.AllowDistroCommands(GuardState.Off, stoppingDistro: true));
+
+    [Fact]
+    public void Liberada_para_desligar_a_leitura_nao_executa_nada_nela() =>
+        Assert.False(RefreshRules.AllowDistroCommands(GuardState.Released, stoppingDistro: false));
+
+    [Fact]
+    public void Em_uso_normal_a_leitura_pode_executar_comandos() =>
+        Assert.True(RefreshRules.AllowDistroCommands(GuardState.KeptAlive, stoppingDistro: false));
 }

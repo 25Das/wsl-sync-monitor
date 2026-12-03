@@ -4,6 +4,13 @@ namespace WslSyncMonitor;
 public static class RefreshRules
 {
     /// <summary>
+    /// A leitura pode executar comandos dentro da distro? Qualquer comando a liga se estiver parada: não depois de
+    /// soltá-la para desligar, nem enquanto o usuário a encerra (antes, a leitura no meio do "Encerrar" a religava).
+    /// </summary>
+    public static bool AllowDistroCommands(GuardState guard, bool stoppingDistro) =>
+        guard != GuardState.Released && !stoppingDistro;
+
+    /// <summary>
     /// O intervalo configurado, ou o triplo (no mínimo 15 s) quando nada depende dele: o fluxo de eventos traz as
     /// mudanças do Syncthing (e, se ele parar, o fluxo cai e a leitura é feita na hora), o painel está fechado (não
     /// mostra velocidades) e a proteção não espera algo que só a leitura vê (<see cref="GuardWatching"/>).

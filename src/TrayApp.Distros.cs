@@ -98,8 +98,13 @@ public sealed partial class TrayApp
         if (_keepAliveRequest is { } k && k.AfterStop(d, restart) == null) SetKeepAlive(null, null);
         await StopSyncthingInAsync(d);
         SetBusy($"Encerrando {d}…");
-        await WslService.TerminateSafelyAsync(d);
+        _stoppingDistro = true; // a partir daqui, nenhuma leitura executa comandos na distro (eles a religariam)
+        try { await WslService.TerminateSafelyAsync(d); }
+        finally { _stoppingDistro = false; }
     }
+
+    /// <summary>Uma distro (ou o WSL) está sendo encerrada a pedido do usuário: ver <see cref="RefreshRules.AllowDistroCommands"/>.</summary>
+    bool _stoppingDistro;
 
     async Task StopDistroAsync(string d)
     {
@@ -130,7 +135,9 @@ public sealed partial class TrayApp
         if (_keepAliveRequest is { } k && k.AfterStop(null, restart) == null) SetKeepAlive(null, null);
         foreach (var d in running) await StopSyncthingInAsync(d);
         SetBusy("Encerrando o WSL…");
-        await WslService.ShutdownAllSafelyAsync(running);
+        _stoppingDistro = true;
+        try { await WslService.ShutdownAllSafelyAsync(running); }
+        finally { _stoppingDistro = false; }
     }
 
     async Task ShutdownAllAsync()
