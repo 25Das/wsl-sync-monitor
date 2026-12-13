@@ -1,0 +1,19 @@
+2026-12-13 02:03:14.964 INFO  [app] iniciado · versão 1.20.10 · Microsoft Windows NT 10.0.26100.0 · C:\Users\runneradmin\AppData\Local\Temp\wsm-e2e-eb273028\app\WslSyncMonitor.exe
+2026-12-13 02:03:15.342 INFO  [widget] criado dentro da barra de tarefas
+2026-12-13 02:03:15.364 INFO  [widget] exibido 0.5 s após o início do app
+2026-12-13 02:03:15.375 INFO  [app] Windows ligado desde 13/12 02:00
+2026-12-13 02:03:15.466 AVISO [wsl] wsl.exe --list --verbose → código -1
+2026-12-13 02:03:15.468 INFO  [atualização] primeira leitura do estado em 0.6 s (WSL: Nenhuma distro instalada, Syncthing: WSL parado)
+2026-12-13 02:03:17.370 INFO  [atualização do app] versão 9.9.9 disponível
+2026-12-13 02:03:17.910 INFO  [atualização do app] instalando a versão 9.9.9
+2026-12-13 02:03:17.961 INFO  [atualização do app] de prontidão: a versão nova está abrindo
+2026-12-13 02:03:18.039 INFO  [app] iniciado · versão 1.20.10 · Microsoft Windows NT 10.0.26100.0 · C:\Users\runneradmin\AppData\Local\Temp\wsm-e2e-eb273028\app\WslSyncMonitor.exe
+2026-12-13 02:03:18.214 INFO  [widget] criado dentro da barra de tarefas
+2026-12-13 02:03:18.229 INFO  [widget] exibido 0.3 s após o início do app
+2026-12-13 02:03:18.252 AVISO [app] a sessão anterior (aberta em 13/12 02:03, processo 2548) terminou sem o app fechar, com o Windows ligado: o app foi encerrado à força ou caiu sem registrar o erro (último sinal em 13/12 02:03)
+2026-12-13 02:03:18.257 INFO  [app] Windows ligado desde 13/12 02:00
+2026-12-13 02:03:18.344 AVISO [wsl] wsl.exe --list --verbose → código -1
+2026-12-13 02:03:18.347 INFO  [atualização] primeira leitura do estado em 0.4 s (WSL: Nenhuma distro instalada, Syncthing: WSL parado)
+2026-12-13 02:03:18.360 INFO  [atualização do app] versão 1.20.10 pronta
+2026-12-13 02:03:18.361 INFO  [app] fechado para a nova versão assumir
+2026-12-13 02:03:18.365 INFO  [atualização do app] versão 9.9.9 disponível
