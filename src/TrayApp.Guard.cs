@@ -39,6 +39,9 @@ public sealed partial class TrayApp
             // a sequência se ajusta para caber antes de o Windows desistir; passado isso, ele cancelaria de qualquer jeito
             () => (int)ShutdownProgress.WindowsPatience.TotalSeconds - 2);
         _shutdownWatcher.SessionEnded += () => { WslService.Release(); ExitThread(); };
+        // desligamento normal: o rastro some (senão, se o Windows encerrar o app antes de ele fechar, a próxima
+        // abertura acharia que foi um corte de energia); cancelado, volta
+        _shutdownWatcher.SessionEndingChanged += ending => { if (ending) EraseSessionTrail(); else WriteAlive(); };
     }
 
     string? _guardText;
@@ -433,6 +436,9 @@ sealed class ShutdownWatcher : NativeWindow, IDisposable
 
     public event Action? SessionEnded;
 
+    /// <summary>O Windows começou a encerrar a sessão (true) ou o encerramento foi cancelado (false).</summary>
+    public event Action<bool>? SessionEndingChanged;
+
     public void Dispose()
     {
         DestroyHandle();
@@ -466,6 +472,7 @@ sealed class ShutdownWatcher : NativeWindow, IDisposable
                 // a partir daqui, wsl.exe novos falhariam (0xc0000142): as atualizações e a proteção param
                 WslService.SessionEnding = true;
                 Log.Info("desligamento", "o Windows está encerrando a sessão");
+                SessionEndingChanged?.Invoke(true);
             }
             if (_progress.ShouldRun(_needed()))
             {
@@ -500,7 +507,11 @@ sealed class ShutdownWatcher : NativeWindow, IDisposable
                 // desligamento roda a sequência outra vez
                 bool wasEnding = WslService.SessionEnding;
                 WslService.SessionEnding = false;
-                if (_progress.Cancel() || wasEnding) Log.Info("desligamento", "cancelado; o monitoramento continua");
+                if (_progress.Cancel() || wasEnding)
+                {
+                    Log.Info("desligamento", "cancelado; o monitoramento continua");
+                    SessionEndingChanged?.Invoke(false);
+                }
             }
             m.Result = IntPtr.Zero;
             return;

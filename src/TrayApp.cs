@@ -12,7 +12,7 @@ public sealed partial class TrayApp : ApplicationContext, IPopupActions
     readonly DetailPopup _popup;
     readonly WidgetHost _widget;
     readonly ContextMenuStrip _menu;
-    readonly Form _menuOwner;
+    MenuOwnerForm _menuOwner;
     readonly System.Windows.Forms.Timer _refreshTimer = new();
     readonly System.Windows.Forms.Timer _hoverTimer = new() { Interval = 100 };
     readonly Updater _updater = new();
@@ -41,23 +41,16 @@ public sealed partial class TrayApp : ApplicationContext, IPopupActions
         _popup = new DetailPopup(this); // cria o SynchronizationContext do WinForms
         _menu = BuildMenu();
 
-        // janela invisível dona do menu: sem ela o menu ganha botão próprio na barra de tarefas
-        // e não fecha ao clicar fora
-        _menuOwner = new Form
-        {
-            FormBorderStyle = FormBorderStyle.None,
-            ShowInTaskbar = false,
-            StartPosition = FormStartPosition.Manual,
-            Location = new Point(-32000, -32000),
-            Size = new Size(1, 1),
-            Opacity = 0,
-            Text = "",
-        };
-        _menuOwner.Show();
-        _menuOwner.Hide();
+        _menuOwner = new MenuOwnerForm(); // dona do menu: ver MenuOwnerForm
         // com um menu aberto, o widget (no modo por cima da barra) não se recoloca acima dele
         _menu.Opened += (_, _) => { if (_widget != null) _widget.MenuOpen = true; };
-        _menu.Closed += (_, _) => { if (_widget == null) return; _widget.MenuOpen = false; _widget.BringAboveTaskbar(); };
+        _menu.Closed += (_, _) =>
+        {
+            _menuOwner.Hide(); // só existe para o menu: fechado, some (antes ficava aberta, invisível, no Alt+Tab)
+            if (_widget == null) return;
+            _widget.MenuOpen = false;
+            _widget.BringAboveTaskbar();
+        };
         _menu.Closing += KeepMenuOpenIfAsked;
         _popup.VisibleChanged += (_, _) =>
         {
@@ -102,6 +95,7 @@ public sealed partial class TrayApp : ApplicationContext, IPopupActions
 
         _refreshTimer.Tick += (_, _) => _ = _refresher.RunIfIdleAsync(); // já lendo: essa leitura serve
         InitGuard();
+        StartSessionTrail();
         ApplySettings();
         _updateTimer.Tick += async (_, _) => await CheckUpdateAsync();
         _updateTimer.Start();
@@ -354,6 +348,7 @@ public sealed partial class TrayApp : ApplicationContext, IPopupActions
             TaskbarEdge.Left => ToolStripDropDownDirection.AboveRight,
             _ => ToolStripDropDownDirection.AboveLeft,
         };
+        if (_menuOwner.IsDisposed) _menuOwner = new MenuOwnerForm(); // por segurança: descartada por fora, cria outra
         _menuOwner.Show();
         Native.SetForegroundWindow(_menuOwner.Handle); // sem o foco, o menu não fecha ao clicar fora
         _menu.Show(_menuOwner, _menuOwner.PointToClient(pt), dir);
@@ -603,6 +598,7 @@ public sealed partial class TrayApp : ApplicationContext, IPopupActions
         try { WslService.AdoptKeepAlives(); } catch (Exception ex) { Log.Warn("proteção", "assumir as distros da versão que falhou", ex); }
         _refreshTimer.Start();
         ListenForExitRequests();
+        WriteAlive(); // o rastro volta a ser desta instância
         RequestRefresh();
         Log.Info("atualização do app", "a versão atual voltou a agir");
     }
@@ -615,6 +611,8 @@ public sealed partial class TrayApp : ApplicationContext, IPopupActions
         _exitWait?.Unregister(null);
         _exitEvent?.Dispose();
         _updateTimer.Stop();
+        _aliveTimer.Stop();
+        EraseSessionTrail();
         _updater.Dispose();
         _shutdownWatcher?.Dispose();
         _tray.Visible = false;

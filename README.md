@@ -238,7 +238,10 @@ foram encontrados e o erro do último script executado na distro. O botão *Copi
 (segurar, verificar, liberar a distro), cada passo do desligamento do Windows, falhas do `wsl.exe` (com o código
 explicado), da API do Syncthing e da busca de atualizações, e erros das ações. Falhas que se repetem a cada
 atualização entram uma vez, e de novo quando voltam ao normal. A chave da API nunca é gravada. O final do log
-aparece na ficha técnica.
+aparece na ficha técnica. O arquivo leva a data em que foi escrito; com o app aberto, entra ao menos uma linha por
+dia ("em execução desde…"). Ao abrir, se a sessão anterior acabou sem o app fechar, o log diz se o Windows parou sem
+o desligamento normal (falta de energia, travamento) ou se foi o app que parou, com o último sinal de vida dele
+(gravado a cada 10 min em `sessao.txt`).
 
 - **"Sem resposta da API"**: confirme que `localhostForwarding` não está desativado no `.wslconfig`
   ou use `networkingMode=mirrored`; ou defina `SyncthingUrl`.
