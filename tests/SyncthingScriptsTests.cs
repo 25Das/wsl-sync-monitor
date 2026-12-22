@@ -208,7 +208,7 @@ public sealed class KeepAliveScriptTests : IDisposable
         var bin = Path.Combine(Path.GetTempPath(), _target);
         File.WriteAllText(bin, "#!/bin/sh\nsleep \"$1\"\n");
         File.SetUnixFileMode(bin, UnixFileMode.UserRead | UnixFileMode.UserExecute | UnixFileMode.UserWrite);
-        using var target = Process.Start(bin, "60");
+        using var target = ScriptProcess.Start(bin, "60");
         try
         {
             Start();
@@ -266,7 +266,7 @@ public sealed class WaitExitScriptTests : IDisposable
         // Ubuntu 26 é o coreutils multiuso: com outro nome ele não sabe o que fazer e termina na hora
         File.WriteAllText(_bin, "#!/bin/sh\nsleep \"$1\"\n");
         File.SetUnixFileMode(_bin, UnixFileMode.UserRead | UnixFileMode.UserExecute | UnixFileMode.UserWrite);
-        var p = Process.Start(_bin, seconds);
+        var p = ScriptProcess.Start(_bin, seconds);
         _started.Add(p);
         return p;
     }

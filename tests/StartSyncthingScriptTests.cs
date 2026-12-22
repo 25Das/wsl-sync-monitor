@@ -28,6 +28,9 @@ public sealed class StartSyncthingScriptTests : IDisposable
             exit 2
             """.Replace("\r", ""));
         File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        // executa uma vez antes: o script é chamado de dentro do sh, onde um "Text file busy" (ver ScriptProcess)
+        // não teria como ser repetido
+        using (var warmup = ScriptProcess.Start(path, "warmup")) warmup.WaitForExit();
     }
 
     string Run()
