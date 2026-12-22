@@ -65,6 +65,12 @@ public sealed class StatusCollector : IDisposable
             LastApiError = null;
             if (!string.IsNullOrWhiteSpace(s.ApiKey)) ApiKeySource = "settings.json (ApiKey)";
         }
+        catch (ConfigReadException ex)
+        {
+            snap.St = StState.Unknown;
+            snap.StError = ex.Message + SeeTechInfo;
+            LastApiError = ex.Message;
+        }
         catch (HttpRequestException ex) when (ex.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
         {
             snap.St = StState.AuthError;
@@ -143,7 +149,15 @@ public sealed class StatusCollector : IDisposable
         if (!allowDistroCommands) { _cachedUrl ??= "http://127.0.0.1:8384"; return; }
         _configReadAt = DateTime.Now;
 
-        var (files, exit, error) = await WslService.ReadSyncthingConfigsAsync(distro, s.SyncthingConfigPath);
+        List<(string Path, string Xml)> files; int exit; string error;
+        try { (files, exit, error) = await WslService.ReadSyncthingConfigsAsync(distro, s.SyncthingConfigPath); }
+        catch (TimeoutException ex)
+        {
+            // sem a chave não dá para falar com a API: não é "o Syncthing não responde", é a leitura que não terminou
+            _configReadAt = default; // tenta de novo na próxima leitura
+            throw new ConfigReadException("não foi possível ler a configuração do Syncthing na distro a tempo (ela pode estar " +
+                "ligando ainda): " + ex.Message, ex);
+        }
         ConfigFiles = files.Select(f => f.Path).ToList();
         ConfigFileUsed = null;
         ApiKeySource = "não encontrada";
@@ -372,4 +386,12 @@ public sealed class StatusCollector : IDisposable
     static string? NonEmpty(string? v) => SyncthingApi.NonEmpty(v);
 
     public void Dispose() => _http.Dispose();
+}
+
+/// <summary>A configuração do Syncthing (chave e endereço da API) não pôde ser lida na distro.</summary>
+public sealed class ConfigReadException : Exception
+{
+    public ConfigReadException() { }
+    public ConfigReadException(string message) : base(message) { }
+    public ConfigReadException(string message, Exception inner) : base(message, inner) { }
 }

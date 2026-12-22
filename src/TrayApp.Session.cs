@@ -10,8 +10,21 @@ public sealed partial class TrayApp
     DateTime _startedAt;
     DateTime? _dailyNotice;
 
-    /// <summary>Quando o Windows ligou (o contador de milissegundos desde a inicialização inclui suspensões).</summary>
+    /// <summary>
+    /// Quando o Windows foi iniciado do zero. Com a inicialização rápida, "Desligar" hiberna o sistema e este valor não
+    /// muda (só "Reiniciar" o zera): por isso a sessão do Windows (<see cref="WindowsSession"/>) é a referência.
+    /// </summary>
     static DateTime BootTime => DateTime.Now - TimeSpan.FromMilliseconds(Environment.TickCount64);
+
+    /// <summary>Início da sessão do Windows deste usuário (logon); sem ela, a inicialização.</summary>
+    static DateTime WindowsSession
+    {
+        get
+        {
+            try { return Native.GetLogonTime() ?? BootTime; }
+            catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException) { return BootTime; }
+        }
+    }
 
     void StartSessionTrail()
     {
@@ -20,10 +33,11 @@ public sealed partial class TrayApp
         {
             if (File.Exists(SessionFile) && SessionMark.Parse(File.ReadAllText(SessionFile)) is { } previous &&
                 previous.Pid != Environment.ProcessId && !IsThisApp(previous.Pid)) // na atualização, a anterior ainda roda
-                Log.Warn("app", SessionTrail.DescribeUncleanEnd(previous, BootTime));
+                Log.Warn("app", SessionTrail.DescribeUncleanEnd(previous, WindowsSession));
         }
         catch (Exception ex) { Log.Warn("app", "ler o rastro da sessão anterior", ex); }
-        Log.Info("app", $"Windows ligado desde {BootTime:dd/MM HH:mm}");
+        Log.Info("app", $"sessão do Windows iniciada em {WindowsSession:dd/MM HH:mm} (última inicialização completa: {BootTime:dd/MM HH:mm}; " +
+            "com a inicialização rápida, só Reiniciar faz uma)");
         _dailyNotice = DateTime.Now.Date;
         WriteAlive();
         _aliveTimer.Interval = (int)SessionTrail.AliveEvery.TotalMilliseconds;
@@ -32,7 +46,7 @@ public sealed partial class TrayApp
             WriteAlive();
             if (!SessionTrail.DailyNoticeDue(_dailyNotice, DateTime.Now)) return;
             _dailyNotice = DateTime.Now.Date;
-            Log.Info("app", $"em execução desde {_startedAt:dd/MM HH:mm} (Windows ligado desde {BootTime:dd/MM HH:mm})");
+            Log.Info("app", $"em execução desde {_startedAt:dd/MM HH:mm} (sessão do Windows iniciada em {WindowsSession:dd/MM HH:mm})");
         };
         _aliveTimer.Start();
     }

@@ -23,21 +23,25 @@ public class SessionTrailTests
     [InlineData("12|ontem|hoje")]
     public void Rastro_ilegivel_e_ignorado(string text) => Assert.Null(SessionMark.Parse(text));
 
+    // a referência é o início da sessão do Windows (logon), não a hora em que ele ligou: com a inicialização rápida, o
+    // "Desligar" hiberna o sistema e o contador de tempo ligado não zera (logs de 17 a 21/12: "Windows ligado desde
+    // 16/12 10:03" todo dia, com desligamentos normais toda noite)
+
     [Fact]
-    public void Windows_ligado_depois_do_ultimo_sinal_foi_desligamento_sem_aviso()
+    public void Sessao_do_Windows_nova_depois_do_ultimo_sinal_foi_desligamento_sem_aviso()
     {
-        var text = SessionTrail.DescribeUncleanEnd(new SessionMark(4321, Start, Alive), boot: new DateTime(2026, 12, 12, 22, 47, 0));
+        var text = SessionTrail.DescribeUncleanEnd(new SessionMark(4321, Start, Alive), windowsSession: new DateTime(2026, 12, 12, 22, 47, 0));
         Assert.Equal("a sessão anterior (aberta em 10/12 22:36) terminou sem o app fechar e sem o desligamento normal do " +
-            "Windows: ele ligou de novo em 12/12 22:47, e o último sinal do app foi em 11/12 08:10. Costuma ser falta de " +
-            "energia, botão de desligar segurado, travamento ou a bateria acabando com o PC suspenso", text);
+            "Windows: uma nova sessão do Windows começou em 12/12 22:47, e o último sinal do app foi em 11/12 08:10. Costuma " +
+            "ser falta de energia, botão de desligar segurado, travamento ou a bateria acabando com o PC suspenso", text);
     }
 
     [Fact]
-    public void Windows_ligado_desde_antes_foi_o_app_que_parou()
+    public void Mesma_sessao_do_Windows_foi_o_app_que_parou()
     {
-        var text = SessionTrail.DescribeUncleanEnd(new SessionMark(4321, Start, Alive), boot: new DateTime(2026, 12, 9, 7, 0, 0));
-        Assert.Equal("a sessão anterior (aberta em 10/12 22:36, processo 4321) terminou sem o app fechar, com o Windows ligado: " +
-            "o app foi encerrado à força ou caiu sem registrar o erro (último sinal em 11/12 08:10)", text);
+        var text = SessionTrail.DescribeUncleanEnd(new SessionMark(4321, Start, Alive), windowsSession: new DateTime(2026, 12, 9, 7, 0, 0));
+        Assert.Equal("a sessão anterior (aberta em 10/12 22:36, processo 4321) terminou sem o app fechar, na mesma sessão do " +
+            "Windows: o app foi encerrado à força ou caiu sem registrar o erro (último sinal em 11/12 08:10)", text);
     }
 
     [Fact]

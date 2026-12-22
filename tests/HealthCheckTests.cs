@@ -107,6 +107,25 @@ public class HealthCheckTests
     public void Nenhum_conectado_depois_de_um_tempo_e_avisado() =>
         Assert.True(HealthCheck.Ready(NoneConnected(), graceSeconds: 90, appRunning: HealthCheck.NoDeviceGrace));
 
+    // caso real (22/12, PC do trabalho): logo depois de ligar, o Syncthing 2 leva mais de 20 s para dizer o andamento
+    // dos dispositivos, e a verificação ao abrir avisava "Casa: andamento desconhecido; Oracle: andamento desconhecido"
+
+    static Snapshot UnknownCompletion()
+    {
+        var s = Snap(TimeSpan.FromHours(1));
+        AddDevice(s, new DeviceInfo { Name = "Oracle", Connected = true, CompletionUnknown = true });
+        AddDevice(s, new DeviceInfo { Name = "Casa", Connected = true });
+        return s;
+    }
+
+    [Fact]
+    public void Andamento_ainda_desconhecido_logo_ao_abrir_espera() =>
+        Assert.False(HealthCheck.Ready(UnknownCompletion(), graceSeconds: 90, appRunning: TimeSpan.FromSeconds(50)));
+
+    [Fact]
+    public void Andamento_desconhecido_que_persiste_e_avisado() =>
+        Assert.True(HealthCheck.Ready(UnknownCompletion(), graceSeconds: 90, appRunning: HealthCheck.NoDeviceGrace));
+
     [Fact]
     public void Algum_conectado_avalia_sem_esperar()
     {

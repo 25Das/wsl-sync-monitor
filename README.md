@@ -37,7 +37,7 @@ novo as distros seguradas e continua, avisando que não foi possível atualizar.
 depois que a nova ficou pronta e a anterior fechou. O arquivo baixado pelo próprio app não passa pelo SmartScreen. A pasta
 do `.exe` precisa permitir escrita (não use `Arquivos de Programas`).
 
-Requisitos: Windows 10/11, WSL 2 e Syncthing instalado na distro (por exemplo como serviço do systemd do usuário).
+Requisitos: Windows 10/11, WSL com a distro no modo de máquina virtual (o padrão; "VERSION 2" em `wsl -l -v`) e Syncthing instalado na distro (por exemplo como serviço do systemd do usuário).
 
 ## O que ele mostra
 

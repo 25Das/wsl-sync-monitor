@@ -30,15 +30,18 @@ public static class SessionTrail
     static string When(DateTime t) => t.ToString("dd/MM HH:mm", CultureInfo.InvariantCulture);
 
     /// <summary>
-    /// A sessão anterior acabou sem o app fechar (o rastro ficou). Se o Windows ligou depois do último sinal, ele
-    /// parou sem o desligamento normal; senão, o app é que parou com o Windows ligado.
+    /// A sessão anterior acabou sem o app fechar (o rastro ficou). Se uma nova sessão do Windows (logon) começou depois
+    /// do último sinal, o Windows parou sem o desligamento normal (que apaga o rastro); senão, o app é que parou. A
+    /// referência é o logon, não a hora em que o Windows ligou: com a inicialização rápida, "Desligar" hiberna o
+    /// sistema e o tempo ligado não zera.
     /// </summary>
-    public static string DescribeUncleanEnd(SessionMark previous, DateTime boot) => boot > previous.LastAlive
+    public static string DescribeUncleanEnd(SessionMark previous, DateTime windowsSession) => windowsSession > previous.LastAlive
         ? $"a sessão anterior (aberta em {When(previous.StartedAt)}) terminou sem o app fechar e sem o desligamento normal " +
-          $"do Windows: ele ligou de novo em {When(boot)}, e o último sinal do app foi em {When(previous.LastAlive)}. " +
-          "Costuma ser falta de energia, botão de desligar segurado, travamento ou a bateria acabando com o PC suspenso"
+          $"do Windows: uma nova sessão do Windows começou em {When(windowsSession)}, e o último sinal do app foi em " +
+          $"{When(previous.LastAlive)}. Costuma ser falta de energia, botão de desligar segurado, travamento ou a bateria " +
+          "acabando com o PC suspenso"
         : $"a sessão anterior (aberta em {When(previous.StartedAt)}, processo {previous.Pid}) terminou sem o app fechar, " +
-          $"com o Windows ligado: o app foi encerrado à força ou caiu sem registrar o erro (último sinal em {When(previous.LastAlive)})";
+          $"na mesma sessão do Windows: o app foi encerrado à força ou caiu sem registrar o erro (último sinal em {When(previous.LastAlive)})";
 
     /// <summary>A linha diária "ainda rodando" (dias sem nada no log passam a ter arquivo).</summary>
     public static bool DailyNoticeDue(DateTime? lastNotice, DateTime now) => lastNotice != now.Date;

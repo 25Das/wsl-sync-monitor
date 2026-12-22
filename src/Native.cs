@@ -231,6 +231,38 @@ static class Native
     const uint TOKEN_QUERY = 0x8;
     const int TokenIntegrityLevel = 25;
 
+    // ---- sessão do Windows ----
+    [DllImport("wtsapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern bool WTSQuerySessionInformationW(IntPtr server, int sessionId, int infoClass, out IntPtr buffer, out int bytes);
+    [DllImport("wtsapi32.dll")] static extern void WTSFreeMemory(IntPtr memory);
+    const int WTS_CURRENT_SESSION = -1, WTSSessionInfo = 24;
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    struct WTSINFOW
+    {
+        public int State, SessionId, IncomingBytes, OutgoingBytes, IncomingFrames, OutgoingFrames, IncomingCompressedBytes, OutgoingCompressedBytes;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string WinStationName;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 17)] public string Domain;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 21)] public string UserName;
+        public long ConnectTime, DisconnectTime, LastInputTime, LogonTime, CurrentTime;
+    }
+
+    /// <summary>
+    /// Quando a sessão do Windows deste usuário começou (logon), ou null se não der para saber. Diferente da hora em
+    /// que o Windows ligou: com a inicialização rápida, "Desligar" hiberna o sistema e o tempo ligado não zera.
+    /// </summary>
+    public static DateTime? GetLogonTime()
+    {
+        if (!WTSQuerySessionInformationW(IntPtr.Zero, WTS_CURRENT_SESSION, WTSSessionInfo, out var buffer, out _) || buffer == IntPtr.Zero)
+            return null;
+        try
+        {
+            var info = Marshal.PtrToStructure<WTSINFOW>(buffer);
+            return info.LogonTime > 0 ? DateTime.FromFileTimeUtc(info.LogonTime).ToLocalTime() : null;
+        }
+        finally { WTSFreeMemory(buffer); }
+    }
+
     // ---- desligamento do Windows ----
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern bool ShutdownBlockReasonCreate(IntPtr hWnd, string reason);
     [DllImport("user32.dll")] public static extern bool ShutdownBlockReasonDestroy(IntPtr hWnd);

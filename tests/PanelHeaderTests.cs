@@ -116,4 +116,25 @@ public class PanelHeaderWslErrorTests
         var h = PanelHeader.For(s, null, new Version(1, 0, 0), UpdateState.NotChecked);
         Assert.Equal(("Nenhuma distro instalada", Level.Error), (h.Status, h.StatusLevel));
     }
+
+    // o número de "wsl -l -v" é o tipo da distro (1: sem máquina virtual; 2: com), não a versão do WSL instalada:
+    // com o WSL 3 instalado, o painel mostrava "WSL2" ao lado da distro
+
+    [Fact]
+    public void Distro_normal_nao_leva_numero_de_versao() =>
+        Assert.Equal("Ubuntu-24.04 (padrão) · Syncthing",
+            PanelHeader.DistroRowName(new DistroInfo("Ubuntu-24.04", true, 2, true), target: true));
+
+    [Fact]
+    public void Distro_wsl1_e_apontada() =>
+        Assert.Equal("Legada · WSL 1 (sem máquina virtual)", PanelHeader.DistroRowName(new DistroInfo("Legada", false, 1, false), target: false));
+
+    [Theory]
+    [InlineData("Versão do WSL: 2.7.3.0", "2.7.3.0")]
+    [InlineData("WSL version: 3.0.1.0", "3.0.1.0")]
+    [InlineData("WSL-Version: 2.6.1", "2.6.1")]
+    [InlineData(null, null)]
+    [InlineData("algo sem número", null)]
+    public void Versao_do_wsl_instalado(string? firstLine, string? expected) =>
+        Assert.Equal(expected, PanelHeader.WslVersionNumber(firstLine));
 }

@@ -58,6 +58,13 @@ public sealed partial class TrayApp
         _ = _techInfo.LoadAsync();
     }
 
+    /// <summary>Lê a versão do WSL instalado ("wsl --version", não liga distro nenhuma) para o painel.</summary>
+    async Task LoadWslVersionAsync()
+    {
+        _wslVersion ??= await WslService.GetVersionAsync();
+        _popup.SetWslVersion(PanelHeader.WslVersionNumber(_wslVersion));
+    }
+
     async Task<string> BuildTechInfoAsync()
     {
         _wslVersion ??= await WslService.GetVersionAsync();

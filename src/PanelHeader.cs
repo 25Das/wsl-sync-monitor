@@ -75,6 +75,19 @@ public sealed record PanelHeader(
     }
 
     /// <summary>Com dispositivos ignorados, o aviso fala só dos monitorados (um ignorado pode estar conectado).</summary>
+    /// <summary>
+    /// Nome da distro na seção WSL do painel. O número de "wsl -l -v" é o tipo da distro (1: sem máquina virtual; 2:
+    /// com), não a versão do WSL instalada: só o caso excepcional (1) aparece. Antes, "WSL2" ao lado de cada distro
+    /// parecia a versão do WSL, errada num PC com o WSL 3.
+    /// </summary>
+    public static string DistroRowName(DistroInfo d, bool target) =>
+        d.Name + (d.IsDefault ? " (padrão)" : "") + (d.Version == 1 ? " · WSL 1 (sem máquina virtual)" : "") + (target ? " · Syncthing" : "");
+
+    /// <summary>A versão do WSL instalado, da primeira linha de "wsl --version" (qualquer idioma), ou null.</summary>
+    public static string? WslVersionNumber(string? firstLine) =>
+        firstLine == null ? null
+            : System.Text.RegularExpressions.Regex.Match(firstLine, @"\d+(\.\d+)+") is { Success: true } m ? m.Value : null;
+
     internal static string NoDeviceText(Snapshot s) =>
         s.IgnoredDevices.Count > 0 ? "Nenhum dispositivo monitorado conectado" : "Nenhum dispositivo conectado";
 

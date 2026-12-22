@@ -121,6 +121,10 @@ public sealed class DetailPopup : Form
     /// <summary>Estado da busca por versão nova do app (canto direito da primeira linha do cabeçalho).</summary>
     public void SetUpdate(UpdateState u) { _update = u; if (Visible) Invalidate(); }
 
+    /// <summary>Versão do WSL instalado (de "wsl --version"), no título da seção WSL.</summary>
+    public void SetWslVersion(string? version) { _wslVersion = version; if (Visible) Invalidate(); }
+    string? _wslVersion;
+
     PanelHeader Header => PanelHeader.For(_snap, _busy, Updater.Current, _update);
 
     public void SetSnapshot(Snapshot s)
@@ -306,12 +310,12 @@ public sealed class DetailPopup : Form
             if (s == null) { Section("Estado"); Row(Level.Unknown, "Consultando…", ""); return y + P(10); }
 
             // ---- WSL ----
-            Section("WSL");
+            Section(_wslVersion != null ? $"WSL {_wslVersion}" : "WSL");
             if (!s.WslInstalled) Row(Level.Error, "WSL", "Não instalado");
             foreach (var d in s.Distros)
             {
                 bool target = d == s.Target;
-                var name = d.Name + (d.IsDefault ? " (padrão)" : "") + (d.Version > 0 ? $" · WSL{d.Version}" : "") + (target ? " · Syncthing" : "");
+                var name = PanelHeader.DistroRowName(d, target);
                 Clickable(new(PanelItemKind.Distro, d.Name));
                 Row(d.Running ? Level.Ok : Level.Off, name, (d.Running ? "Em execução" : "Parada") + Menu, target ? bold : null);
             }

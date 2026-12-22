@@ -189,7 +189,8 @@ public static class WslService
     public static async Task<(List<(string Path, string Xml)> Files, int ExitCode, string Error)> ReadSyncthingConfigsAsync(
         string distro, string customPath)
     {
-        var r = await ShAsync(distro, SyncthingScripts.ListConfigs(customPath));
+        // 30 s: logo depois de ligar, a distro ainda está subindo (logs de 21 e 22/12: 10 s não bastaram)
+        var r = await ShAsync(distro, SyncthingScripts.ListConfigs(customPath), 30000);
         return (SyncthingScripts.ParseConfigs(r.Output), r.ExitCode, r.Error);
     }
 

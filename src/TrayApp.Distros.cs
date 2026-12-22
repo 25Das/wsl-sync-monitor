@@ -164,7 +164,8 @@ public sealed partial class TrayApp
             if (running.Count > 0) await ShutdownAllCoreAsync(running, restart: true);
             SetBusy("Atualizando o WSL…");
             var result = await WslService.UpdateWslAsync();
-            _wslVersion = null; // relê na ficha técnica
+            _wslVersion = null; // mudou: relê para o painel e a ficha técnica
+            await LoadWslVersionAsync();
             // "Manter ligada" continua valendo depois da atualização: liga de novo a distro que estava mantida
             if (_keepAliveRequest is { } k && k.IsActive(DateTime.Now) && running.Contains(k.Distro, StringComparer.OrdinalIgnoreCase))
             {

@@ -17,13 +17,15 @@ public static class HealthCheck
 
     /// <summary>
     /// O Syncthing está pronto para ser avaliado: respondendo e já com tempo de conectar aos dispositivos (ou com
-    /// todos conectados). Sem nenhum conectado, espera também o app estar aberto há <see cref="NoDeviceGrace"/>:
-    /// senão "nenhum dispositivo conectado" seria um falso aviso logo após ligar o PC.
+    /// todos conectados). Sem nenhum conectado, ou com o andamento de algum ainda desconhecido, espera também o app
+    /// estar aberto há <see cref="NoDeviceGrace"/>: senão seriam falsos avisos logo após ligar o PC.
     /// </summary>
     public static bool Ready(Snapshot s, int graceSeconds, TimeSpan appRunning)
     {
         if (s.St != StState.Running) return false;
         var active = s.AllDevices.Where(d => !d.Paused).ToList();
+        // andamento ainda não lido (o Syncthing 2 demora logo depois de ligar): espera, até o mesmo limite
+        if (active.Any(d => d.Connected && d.CompletionUnknown) && appRunning < NoDeviceGrace) return false;
         if (active.All(d => d.Connected)) return true;
         if (s.StUptime.TotalSeconds < graceSeconds) return false;
         return active.Any(d => d.Connected) || appRunning >= NoDeviceGrace;
