@@ -1,0 +1,19 @@
+2026-12-22 11:56:47.973 INFO  [app] iniciado · versão 1.20.11 · Microsoft Windows NT 10.0.26100.0 · C:\Users\runneradmin\AppData\Local\Temp\wsm-e2e-66f8199e\app\WslSyncMonitor.exe
+2026-12-22 11:56:48.619 INFO  [widget] criado dentro da barra de tarefas
+2026-12-22 11:56:48.649 INFO  [widget] exibido 0.8 s após o início do app
+2026-12-22 11:56:48.666 INFO  [app] sessão do Windows iniciada em 22/12 11:54 (última inicialização completa: 22/12 11:53; com a inicialização rápida, só Reiniciar faz uma)
+2026-12-22 11:56:48.771 AVISO [wsl] wsl.exe --list --verbose → código -1
+2026-12-22 11:56:48.781 INFO  [atualização] primeira leitura do estado em 0.9 s (WSL: Nenhuma distro instalada, Syncthing: WSL parado)
+2026-12-22 11:56:50.613 INFO  [atualização do app] versão 9.9.9 disponível
+2026-12-22 11:56:51.135 INFO  [atualização do app] instalando a versão 9.9.9
+2026-12-22 11:56:51.195 INFO  [atualização do app] de prontidão: a versão nova está abrindo
+2026-12-22 11:56:51.286 INFO  [app] iniciado · versão 1.20.11 · Microsoft Windows NT 10.0.26100.0 · C:\Users\runneradmin\AppData\Local\Temp\wsm-e2e-66f8199e\app\WslSyncMonitor.exe
+2026-12-22 11:56:51.492 INFO  [widget] criado dentro da barra de tarefas
+2026-12-22 11:56:51.514 INFO  [widget] exibido 0.3 s após o início do app
+2026-12-22 11:56:51.547 AVISO [app] a sessão anterior (aberta em 22/12 11:56, processo 512) terminou sem o app fechar, na mesma sessão do Windows: o app foi encerrado à força ou caiu sem registrar o erro (último sinal em 22/12 11:56)
+2026-12-22 11:56:51.554 INFO  [app] sessão do Windows iniciada em 22/12 11:54 (última inicialização completa: 22/12 11:53; com a inicialização rápida, só Reiniciar faz uma)
+2026-12-22 11:56:51.657 AVISO [wsl] wsl.exe --list --verbose → código -1
+2026-12-22 11:56:51.665 INFO  [atualização] primeira leitura do estado em 0.5 s (WSL: Nenhuma distro instalada, Syncthing: WSL parado)
+2026-12-22 11:56:51.686 INFO  [atualização do app] versão 1.20.11 pronta
+2026-12-22 11:56:51.687 INFO  [app] fechado para a nova versão assumir
+2026-12-22 11:56:51.694 INFO  [atualização do app] versão 9.9.9 disponível

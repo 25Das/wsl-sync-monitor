@@ -1,0 +1,15 @@
+2026-12-22 11:59:47.659 INFO  [app] iniciado · versão 1.20.11 · Microsoft Windows NT 10.0.26100.0 · C:\Users\runneradmin\AppData\Local\Temp\wsm-e2e-33c0817f\app\WslSyncMonitor.exe
+2026-12-22 11:59:47.992 INFO  [widget] criado dentro da barra de tarefas
+2026-12-22 11:59:48.013 INFO  [widget] exibido 0.4 s após o início do app
+2026-12-22 11:59:48.027 INFO  [app] sessão do Windows iniciada em 22/12 11:56 (última inicialização completa: 22/12 11:56; com a inicialização rápida, só Reiniciar faz uma)
+2026-12-22 11:59:48.115 AVISO [wsl] wsl.exe --list --verbose → código -1
+2026-12-22 11:59:48.121 INFO  [atualização] primeira leitura do estado em 0.5 s (WSL: Nenhuma distro instalada, Syncthing: WSL parado)
+2026-12-22 11:59:50.159 INFO  [atualização do app] versão 9.9.9 disponível
+2026-12-22 11:59:50.709 INFO  [atualização do app] instalando a versão 9.9.9
+2026-12-22 11:59:50.754 INFO  [atualização do app] de prontidão: a versão nova está abrindo
+2026-12-22 11:59:50.862 AVISO [atualização do app] a versão 9.9.9 não ficou pronta; voltando para a atual
+2026-12-22 11:59:50.874 INFO  [widget] exibido
+2026-12-22 11:59:50.879 INFO  [atualização do app] a versão atual voltou a agir
+2026-12-22 11:59:50.881 ERRO  [atualização do app] instalar a versão 9.9.9
+    System.InvalidOperationException: a versão nova não iniciou; a atual continua.
+       at WslSyncMonitor.TrayApp.InstallUpdate() in D:\a\wsl-sync-monitor\wsl-sync-monitor\src\TrayApp.cs:line 519

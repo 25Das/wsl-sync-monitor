@@ -1,0 +1,16 @@
+2026-12-03 12:45:28.139 INFO  [app] iniciado · versão 1.20.8 · Microsoft Windows NT 10.0.26100.0 · C:\Users\runneradmin\AppData\Local\Temp\wsm-e2e-59d85a35\app\WslSyncMonitor.exe
+2026-12-03 12:45:28.482 INFO  [widget] criado dentro da barra de tarefas
+2026-12-03 12:45:28.502 INFO  [widget] exibido 0.4 s após o início do app
+2026-12-03 12:45:28.595 AVISO [wsl] wsl.exe --list --verbose → código -1
+2026-12-03 12:45:28.597 INFO  [atualização] primeira leitura do estado em 0.5 s (WSL: Nenhuma distro instalada, Syncthing: WSL parado)
+2026-12-03 12:45:30.508 INFO  [atualização do app] versão 9.9.9 disponível
+2026-12-03 12:45:31.065 INFO  [atualização do app] instalando a versão 9.9.9
+2026-12-03 12:45:31.113 INFO  [atualização do app] de prontidão: a versão nova está abrindo
+2026-12-03 12:45:31.178 INFO  [app] iniciado · versão 1.20.8 · Microsoft Windows NT 10.0.26100.0 · C:\Users\runneradmin\AppData\Local\Temp\wsm-e2e-59d85a35\app\WslSyncMonitor.exe
+2026-12-03 12:45:31.351 INFO  [widget] criado dentro da barra de tarefas
+2026-12-03 12:45:31.366 INFO  [widget] exibido 0.3 s após o início do app
+2026-12-03 12:45:31.471 INFO  [atualização do app] versão 9.9.9 disponível
+2026-12-03 12:45:31.495 AVISO [wsl] wsl.exe --list --verbose → código -1
+2026-12-03 12:45:31.497 INFO  [atualização] primeira leitura do estado em 0.4 s (WSL: Nenhuma distro instalada, Syncthing: WSL parado)
+2026-12-03 12:45:31.511 INFO  [atualização do app] versão 1.20.8 pronta
+2026-12-03 12:45:31.512 INFO  [app] fechado para a nova versão assumir

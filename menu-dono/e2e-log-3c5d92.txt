@@ -1,0 +1,9 @@
+2026-12-13 02:00:07.978 INFO  [app] iniciado · versão 1.20.10 · Microsoft Windows NT 10.0.26100.0 · D:\a\wsl-sync-monitor\wsl-sync-monitor\tests.windows\bin\Release\net8.0-windows\WslSyncMonitor.exe
+2026-12-13 02:00:08.590 INFO  [widget] criado dentro da barra de tarefas
+2026-12-13 02:00:08.608 INFO  [widget] exibido 0.7 s após o início do app
+2026-12-13 02:00:08.617 INFO  [app] Windows ligado desde 13/12 01:57
+2026-12-13 02:00:08.707 AVISO [wsl] wsl.exe --list --verbose → código -1
+2026-12-13 02:00:08.708 INFO  [atualização] primeira leitura do estado em 0.8 s (WSL: Nenhuma distro instalada, Syncthing: WSL parado)
+2026-12-13 02:00:10.650 INFO  [atualização do app] versão 9.9.9 disponível
+2026-12-13 02:00:13.051 INFO  [app] saindo
+2026-12-13 02:00:13.052 INFO  [app] fechado

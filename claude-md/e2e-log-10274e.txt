@@ -1,0 +1,14 @@
+2026-12-22 11:56:51.913 INFO  [app] iniciado · versão 1.20.11 · Microsoft Windows NT 10.0.26100.0 · C:\Users\runneradmin\AppData\Local\Temp\wsm-e2e-0e583d8f\app\WslSyncMonitor.exe
+2026-12-22 11:56:52.320 INFO  [widget] criado dentro da barra de tarefas
+2026-12-22 11:56:52.346 INFO  [widget] exibido 0.5 s após o início do app
+2026-12-22 11:56:52.363 INFO  [app] sessão do Windows iniciada em 22/12 11:54 (última inicialização completa: 22/12 11:53; com a inicialização rápida, só Reiniciar faz uma)
+2026-12-22 11:56:52.471 AVISO [wsl] wsl.exe --list --verbose → código -1
+2026-12-22 11:56:52.480 INFO  [atualização] primeira leitura do estado em 0.7 s (WSL: Nenhuma distro instalada, Syncthing: WSL parado)
+2026-12-22 11:56:54.339 INFO  [atualização do app] versão 9.9.9 disponível
+2026-12-22 11:56:54.882 INFO  [atualização do app] instalando a versão 9.9.9
+2026-12-22 11:56:54.990 ERRO  [atualização do app] instalar a versão 9.9.9
+    System.ComponentModel.Win32Exception (216): An error occurred trying to start process 'C:\Users\runneradmin\AppData\Local\Temp\wsm-e2e-0e583d8f\app\WslSyncMonitor.exe' with working directory 'D:\a\wsl-sync-monitor\wsl-sync-monitor\tests.windows\bin\Release\net8.0-windows'. The specified executable is not a valid application for this OS platform.
+       at System.Diagnostics.Process.StartWithShellExecuteEx(ProcessStartInfo startInfo)
+       at System.Diagnostics.Process.Start(ProcessStartInfo startInfo)
+       at WslSyncMonitor.Updater.InstallAsync(UpdateInfo u, CancellationToken ct) in D:\a\wsl-sync-monitor\wsl-sync-monitor\src\Updater.cs:line 52
+       at WslSyncMonitor.TrayApp.InstallUpdate() in D:\a\wsl-sync-monitor\wsl-sync-monitor\src\TrayApp.cs:line 506
